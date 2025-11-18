@@ -4,6 +4,7 @@
 实现系统状态查询和爬虫触发功能。
 """
 
+import os
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -110,6 +111,14 @@ class SystemManagementTools:
             with open(config_path, "r", encoding="utf-8") as f:
                 config_data = yaml.safe_load(f)
 
+            base_url = (
+                os.environ.get("NEWSNOW_BASE_URL", "").strip()
+                or config_data.get("app", {}).get("newsnow_base_url", "https://newsnow.busiyi.world")
+            )
+            if base_url and not base_url.startswith(("http://", "https://")):
+                base_url = f"https://{base_url.lstrip('/')}"
+            base_url = base_url.rstrip("/")
+
             # 获取平台配置
             all_platforms = config_data.get("platforms", [])
             if not all_platforms:
@@ -157,7 +166,7 @@ class SystemManagementTools:
                 id_to_name[id_value] = name
 
                 # 构建请求URL
-                url = f"https://newsnow.busiyi.world/api/s?id={id_value}&latest"
+                url = f"{base_url}/api/s?id={id_value}&latest"
 
                 headers = {
                     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",

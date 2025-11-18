@@ -64,9 +64,18 @@ def load_config():
 
     print(f"配置文件加载成功: {config_path}")
 
+    newsnow_base_url = (
+        os.environ.get("NEWSNOW_BASE_URL", "").strip()
+        or config_data["app"].get("newsnow_base_url", "https://newsnow.busiyi.world")
+    )
+    if newsnow_base_url and not newsnow_base_url.startswith(("http://", "https://")):
+        newsnow_base_url = f"https://{newsnow_base_url.lstrip('/')}"
+    newsnow_base_url = newsnow_base_url.rstrip("/")
+
     # 构建配置
     config = {
         "VERSION_CHECK_URL": config_data["app"]["version_check_url"],
+        "NEWSNOW_BASE_URL": newsnow_base_url,
         "SHOW_VERSION_UPDATE": config_data["app"]["show_version_update"],
         "REQUEST_INTERVAL": config_data["crawler"]["request_interval"],
         "REPORT_MODE": os.environ.get("REPORT_MODE", "").strip()
@@ -434,8 +443,9 @@ class PushRecordManager:
 class DataFetcher:
     """数据获取器"""
 
-    def __init__(self, proxy_url: Optional[str] = None):
+    def __init__(self, proxy_url: Optional[str] = None, base_url: Optional[str] = None):
         self.proxy_url = proxy_url
+        self.base_url = (base_url or "https://newsnow.busiyi.world").rstrip("/")
 
     def fetch_data(
         self,
@@ -451,7 +461,7 @@ class DataFetcher:
             id_value = id_info
             alias = id_value
 
-        url = f"https://newsnow.busiyi.world/api/s?id={id_value}&latest"
+        url = f"{self.base_url}/api/s?id={id_value}&latest"
 
         proxies = None
         if self.proxy_url:
@@ -4051,7 +4061,9 @@ class NewsAnalyzer:
         self.update_info = None
         self.proxy_url = None
         self._setup_proxy()
-        self.data_fetcher = DataFetcher(self.proxy_url)
+        self.data_fetcher = DataFetcher(
+            self.proxy_url, CONFIG["NEWSNOW_BASE_URL"]
+        )
 
         if self.is_github_actions:
             self._check_version_update()

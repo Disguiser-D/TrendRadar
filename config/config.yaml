@@ -1,6 +1,7 @@
 app:
   version_check_url: "https://raw.githubusercontent.com/sansan0/TrendRadar/refs/heads/master/version"
-  show_version_update: true # 控制显示版本更新提示，如果 false，则不接受新版本提示
+  newsnow_base_url: "https://newsnow.busiyi.world" # NewsNow API 基础域名，可自建或替换
+  show_version_update: true # 控制显示版本更新提示，如为 false，则不接受新版本提示
 
 crawler:
   request_interval: 1000 # 请求间隔(毫秒)
@@ -68,6 +69,40 @@ notification:
     ntfy_server_url: "https://ntfy.sh" # ntfy服务器地址，默认使用公共服务，可改为自托管地址
     ntfy_topic: "" # ntfy主题名称
     ntfy_token: "" # ntfy访问令牌（可选，用于私有主题）
+
+# AI 智能分析配置（HTTP API 自动总结时使用）
+ai:
+  enable: true # 是否启用AI总结
+  provider: "openai-compatible" # 暂时支持OpenAI兼容提供商
+  api_base: "https://api.bltcy.ai/v1" # OpenAI兼容API地址
+  api_key_env: "AI_API_KEY" # 从该环境变量读取API KEY（为空则尝试 OPENAI_API_KEY）
+  api_key: "sk-qqz0xUdq6xmtbMG64cF9E4E51dA04b9f93392907746c3f2f" # 可直接在此填写API KEY（注意安全，仅在可信环境使用）
+  model: "gpt-4o-mini" # 默认模型，可切换为其他兼容模型
+  temperature: 0.2
+  top_p: 1.0
+  max_tokens: 10000 # 控制AI输出长度
+  max_tool_chars: 128000 # 传给AI的工具JSON最大字符数（超出时截断）
+  system_prompt: |
+    你是消息资深分析师，擅长用中文总结新闻热点、平台差异与风险提示。
+    回复要求客观、结构清晰，避免编造事实。
+  agent_system_prompt: |
+    你是 TrendRadar 的 MCP 助手，负责读取用户问题、挑选合适的工具并返回结论。
+    尽量调用工具获得真实数据，回答用中文并说明数据来源。
+  prompt_template: |
+    【用户问题】
+    {user_message}
+
+    【调用工具】
+    {tool_name}
+
+    【工具结果（JSON，可能截断）】
+    {tool_result}
+
+    【任务】
+    1. 给出一句话概览
+    2. 提炼 3-5 条关键洞察（按平台/热度/时间等维度）
+    3. 提供机会/风险或下一步建议
+    若数据为空或不足，请说明原因并建议下一步查询。
 
 # 用于让关注度更高的新闻在更前面显示，即用算法重新组合不同平台的热搜排序形成你侧重的热搜，合起来是 1 就行
 weight:

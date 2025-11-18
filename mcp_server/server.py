@@ -10,30 +10,11 @@ from typing import List, Optional, Dict
 
 from fastmcp import FastMCP
 
-from .tools.data_query import DataQueryTools
-from .tools.analytics import AnalyticsTools
-from .tools.search_tools import SearchTools
-from .tools.config_mgmt import ConfigManagementTools
-from .tools.system import SystemManagementTools
+from .app_context import get_toolkit
 
 
 # 创建 FastMCP 2.0 应用
 mcp = FastMCP('trendradar-news')
-
-# 全局工具实例（在第一次请求时初始化）
-_tools_instances = {}
-
-
-def _get_tools(project_root: Optional[str] = None):
-    """获取或创建工具实例（单例模式）"""
-    if not _tools_instances:
-        _tools_instances['data'] = DataQueryTools(project_root)
-        _tools_instances['analytics'] = AnalyticsTools(project_root)
-        _tools_instances['search'] = SearchTools(project_root)
-        _tools_instances['config'] = ConfigManagementTools(project_root)
-        _tools_instances['system'] = SystemManagementTools(project_root)
-    return _tools_instances
-
 
 # ==================== 数据查询工具 ====================
 
@@ -70,7 +51,7 @@ async def get_latest_news(
 
     **注意**：如果用户询问"为什么只显示了部分"，说明他们需要完整数据
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['data'].get_latest_news(platforms=platforms, limit=limit, include_url=include_url)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
@@ -95,7 +76,7 @@ async def get_trending_topics(
     Returns:
         JSON格式的关注词频率统计列表
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['data'].get_trending_topics(top_n=top_n, mode=mode)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
@@ -138,7 +119,7 @@ async def get_news_by_date(
 
     **注意**：如果用户询问"为什么只显示了部分"，说明他们需要完整数据
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['data'].get_news_by_date(
         date_query=date_query,
         platforms=platforms,
@@ -146,7 +127,6 @@ async def get_news_by_date(
         include_url=include_url
     )
     return json.dumps(result, ensure_ascii=False, indent=2)
-
 
 
 # ==================== 高级数据分析工具 ====================
@@ -196,7 +176,7 @@ async def analyze_topic_trend(
         - analyze_topic_trend(topic="比特币", analysis_type="viral", threshold=3.0)
         - analyze_topic_trend(topic="ChatGPT", analysis_type="predict", lookahead_hours=6)
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['analytics'].analyze_topic_trend_unified(
         topic=topic,
         analysis_type=analysis_type,
@@ -242,7 +222,7 @@ async def analyze_data_insights(
         - analyze_data_insights(insight_type="platform_activity", date_range={"start": "2025-01-01", "end": "2025-01-07"})
         - analyze_data_insights(insight_type="keyword_cooccur", min_frequency=5, top_n=15)
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['analytics'].analyze_data_insights_unified(
         insight_type=insight_type,
         topic=topic,
@@ -289,7 +269,7 @@ async def analyze_sentiment(
     - **默认展示方式**：展示完整的分析结果（包括所有新闻）
     - 仅在用户明确要求"总结"或"挑重点"时才进行筛选
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['analytics'].analyze_sentiment(
         topic=topic,
         platforms=platforms,
@@ -327,7 +307,7 @@ async def find_similar_news(
     - **默认展示方式**：展示全部返回的新闻（包括相似度分数）
     - 仅在用户明确要求"总结"或"挑重点"时才进行筛选
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['analytics'].find_similar_news(
         reference_title=reference_title,
         threshold=threshold,
@@ -355,7 +335,7 @@ async def generate_summary_report(
     Returns:
         JSON格式的摘要报告，包含Markdown格式内容
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['analytics'].generate_summary_report(
         report_type=report_type,
         date_range=date_range
@@ -426,7 +406,7 @@ async def search_news(
         - 精确日期: search_news(query="人工智能", date_range={"start": "2025-01-01", "end": "2025-01-07"})
         - 模糊搜索: search_news(query="特斯拉降价", search_mode="fuzzy", threshold=0.4)
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['search'].search_news_unified(
         query=query,
         search_mode=search_mode,
@@ -473,7 +453,7 @@ async def search_related_news_history(
     - **默认展示方式**：展示全部返回的新闻（包括相关性分数）
     - 仅在用户明确要求"总结"或"挑重点"时才进行筛选
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['search'].search_related_news_history(
         reference_text=reference_text,
         time_preset=time_preset,
@@ -504,7 +484,7 @@ async def get_current_config(
     Returns:
         JSON格式的配置信息
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['config'].get_current_config(section=section)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
@@ -519,7 +499,7 @@ async def get_system_status() -> str:
     Returns:
         JSON格式的系统状态信息
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['system'].get_system_status()
     return json.dumps(result, ensure_ascii=False, indent=2)
 
@@ -554,7 +534,7 @@ async def trigger_crawl(
         - 爬取并保存: trigger_crawl(platforms=['weibo'], save_to_local=True)
         - 使用默认平台: trigger_crawl()  # 爬取config.yaml中配置的所有平台
     """
-    tools = _get_tools()
+    tools = get_toolkit()
     result = tools['system'].trigger_crawl(platforms=platforms, save_to_local=save_to_local, include_url=include_url)
     return json.dumps(result, ensure_ascii=False, indent=2)
 
@@ -577,7 +557,7 @@ def run_server(
         port: HTTP模式的监听端口，默认 3333
     """
     # 初始化工具实例
-    _get_tools(project_root)
+    get_toolkit(project_root)
 
     # 打印启动信息
     print()
